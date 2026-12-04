@@ -5,6 +5,7 @@ from playwright.sync_api import Page, expect
 
 from pages.login_modal_page import LoginModalPage
 from pages.navbar_component import NavbarComponent
+from pages.portfolio_page import PortfolioPage
 
 UI_BASE_URL = os.getenv(
     "UI_BASE_URL",
@@ -27,6 +28,11 @@ def navbar(page: Page) -> NavbarComponent:
 @pytest.fixture
 def login_modal(page: Page) -> LoginModalPage:
     return LoginModalPage(page)
+
+
+@pytest.fixture
+def portfolio_page(page: Page) -> PortfolioPage:
+    return PortfolioPage(page)
 
 
 @pytest.fixture
