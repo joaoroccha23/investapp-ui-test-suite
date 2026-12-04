@@ -3,6 +3,7 @@ import os
 import pytest
 from playwright.sync_api import Page, expect
 
+from pages.asset_manager_page import AssetManagerPage
 from pages.login_modal_page import LoginModalPage
 from pages.navbar_component import NavbarComponent
 from pages.portfolio_page import PortfolioPage
@@ -33,6 +34,11 @@ def login_modal(page: Page) -> LoginModalPage:
 @pytest.fixture
 def portfolio_page(page: Page) -> PortfolioPage:
     return PortfolioPage(page)
+
+
+@pytest.fixture
+def asset_manager_page(page: Page) -> AssetManagerPage:
+    return AssetManagerPage(page)
 
 
 @pytest.fixture
