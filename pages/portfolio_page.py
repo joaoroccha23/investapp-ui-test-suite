@@ -1,6 +1,19 @@
-from playwright.sync_api import Locator, Page
+import re
+
+from playwright.sync_api import Dialog, Locator, Page
 
 from pages.base_page import BasePage
+
+
+def _para_numero(texto: str) -> float:
+    """Converte 'R$ 1.001,15' em 1001.15."""
+    limpo = re.sub(r"[^\d,-]", "", texto)
+    return float(limpo.replace(",", "."))
+
+
+def _aceitar_confirmacao(dialogo: Dialog):
+    """Confirma janelas do tipo 'Tem certeza?' durante a exclusão."""
+    dialogo.accept()
 
 
 class PortfolioPage(BasePage):
@@ -77,11 +90,16 @@ class PortfolioPage(BasePage):
         if linha.count() == 0:
             return
         id_linha = linha.get_attribute("data-testid")
-        linha.locator("[data-testid^='btn-delete-asset-']").click()
-        # Só termina quando a linha some: garante que a exclusão ocorreu.
-        self.page.locator(f"[data-testid='{id_linha}']").wait_for(
-            state="detached", timeout=15000
-        )
+        # Se o site pedir confirmação, ela é aceita (hoje ele não pede).
+        self.page.on("dialog", _aceitar_confirmacao)
+        try:
+            linha.locator("[data-testid^='btn-delete-asset-']").click()
+            # Só termina quando a linha some: a exclusão ocorreu.
+            self.page.locator(f"[data-testid='{id_linha}']").wait_for(
+                state="detached", timeout=15000
+            )
+        finally:
+            self.page.remove_listener("dialog", _aceitar_confirmacao)
 
     def total_de_ativos_listados(self) -> int:
         """Conta as linhas da tabela, ignorando a mensagem de vazio."""
@@ -92,3 +110,23 @@ class PortfolioPage(BasePage):
         if vazia.count() > 0:
             return 0
         return self.linhas_tabela_carteira.count()
+
+    def texto_patrimonio_total(self) -> str:
+        """Lê o card de Patrimônio Total como aparece na tela."""
+        return self.card_patrimonio_total.inner_text()
+
+    def valor_patrimonio_total(self) -> float:
+        """Lê o card de Patrimônio Total como número."""
+        return _para_numero(self.texto_patrimonio_total())
+
+    def valor_atual_da_linha(self, linha: Locator) -> float:
+        """Lê a coluna 'Valor Atual' (4a coluna) de uma linha."""
+        return _para_numero(linha.locator("td").nth(3).inner_text())
+
+    def soma_valores_atuais(self) -> float:
+        """Soma a coluna 'Valor Atual' de todas as linhas da tabela."""
+        total = 0.0
+        for indice in range(self.total_de_ativos_listados()):
+            linha = self.linhas_tabela_carteira.nth(indice)
+            total += self.valor_atual_da_linha(linha)
+        return round(total, 2)
