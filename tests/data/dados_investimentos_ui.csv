@@ -1,0 +1,4 @@
+ativo,quantidade,preco,dias_inv,dias_plan
+Poupança,1000,1.00,0,365
+Poupança,2500,1.00,7,365
+Poupança,5000,1.00,30,365
